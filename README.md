@@ -4,6 +4,8 @@
 
 [![Deploy with Clawnify](https://app.clawnify.com/deploy-button.svg)](https://app.clawnify.com/deploy?repo=clawnify/OpenCMS)
 
+Part of the [Clawnify v1 library](https://www.clawnify.com/v1/headless-cms?utm_source=github&utm_medium=readme&utm_campaign=OpenCMS): working internal apps you add to your workspace and adapt to your business.
+
 A headless content-management studio built for **Clawnify**. **React + Tailwind CSS + Hono + D1 + R2**, deployed to Cloudflare Workers via [Clawnify](https://clawnify.com).
 
 Auth, plugins, and integrations are handled by Clawnify — this template focuses on a clean editing UI and a typed REST API that Clawnify agents can consume from day one.
