@@ -302,8 +302,7 @@ export function EntriesTable({
       onBlur={() => focusColumn(null)}
     >
       <Table
-        className="border-collapse [&_th]:border-r [&_th]:border-border [&_td]:border-r [&_td]:border-border [&_th:last-child]:border-r-0 [&_td:last-child]:border-r-0 [&_tbody_tr:last-child]:border-b [&_tbody_tr:last-child]:border-border"
-        style={{ tableLayout: "fixed", width: table.getTotalSize() }}
+        className="table-fixed border-collapse [&_tr>:nth-last-child(n+3)]:border-r [&_tr>*]:border-border [&_tbody_tr:last-child]:border-b [&_tbody_tr:last-child]:border-border"
       >
         <TableHeader>
           {table.getHeaderGroups().map((hg) => (
@@ -322,6 +321,8 @@ export function EntriesTable({
                     : flexRender(h.column.columnDef.header, h.getContext())}
                 </TableHead>
               ))}
+              {/* Fill the remaining row width while keeping field and control widths fixed. */}
+              <TableHead aria-hidden="true" className="p-0" />
             </TableRow>
           ))}
         </TableHeader>
@@ -329,7 +330,7 @@ export function EntriesTable({
           {table.getRowModel().rows.length === 0 ? (
             <TableRow>
               <TableCell
-                colSpan={columns.length}
+                colSpan={columns.length + 1}
                 className="h-32 text-center text-muted-foreground"
               >
                 No entries yet. Click + to create one.
@@ -358,6 +359,7 @@ export function EntriesTable({
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </TableCell>
                 ))}
+                <TableCell aria-hidden="true" className="p-0" />
               </TableRow>
             ))
           )}
