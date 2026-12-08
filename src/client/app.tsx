@@ -1,10 +1,12 @@
-import { embedded, reportLocation } from "@clawnify/app/client";
+import { AppNav, reportLocation, type AppNavItem } from "@clawnify/app/client";
 import { useEffect, useState, useCallback, useMemo } from "react";
-import { Plus, Search, Filter } from "lucide-react";
+import { Database, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet";
-import { Sidebar } from "./components/sidebar";
-import { EntriesTable } from "./components/entries-table";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { LibraryActions, NewLibraryButton } from "./components/library-actions";
+import { PageHeader } from "./components/page-header";
+import { EntriesTable, EntriesSkeleton } from "./components/entries-table";
 import { SlugDuplicatesBanner } from "./components/slug-duplicates-banner";
 import { EntryEditor } from "./components/entry-editor";
 import { useRouter } from "./hooks/use-router";
@@ -12,11 +14,15 @@ import { useContentTypes } from "./hooks/use-content-types";
 import { api } from "./lib/api";
 import type { ContentType, Entry } from "./lib/content-types";
 
+// The app's name opens its home: the first library.
+const HOME: AppNavItem = { id: "home", label: "CMS", href: "/", home: true };
+
 export function App() {
   const { path, navigate } = useRouter();
   useEffect(() => { reportLocation(window.location.pathname + window.location.search); }, [path]);
-  const { list: contentTypes, refresh: refreshContentTypes, setList: setContentTypes } =
+  const { list: contentTypes, loading: typesLoading, refresh: refreshContentTypes } =
     useContentTypes();
+  const confirmAction = useConfirm();
 
   const route = parseRoute(path, contentTypes);
 
@@ -26,6 +32,9 @@ export function App() {
   }, [contentTypes, route]);
 
   const [entries, setEntries] = useState<Entry[]>([]);
+  // Which library `entries` belongs to: until it matches the open one, the
+  // table shows its skeleton rather than the last library's rows.
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
   const [active, setActive] = useState<Entry | null>(null);
 
   const loadEntries = useCallback(async () => {
@@ -33,8 +42,10 @@ export function App() {
       setEntries([]);
       return;
     }
-    const list = await api.listEntries(activeCT.info.pluralName);
+    const plural = activeCT.info.pluralName;
+    const list = await api.listEntries(plural);
     setEntries(list);
+    setLoadedFor(plural);
   }, [activeCT]);
 
   useEffect(() => {
@@ -86,76 +97,114 @@ export function App() {
   async function onDelete() {
     if (!active || !activeCT) return;
     const label = String(active.title ?? active.name ?? `Entry #${active.id}`);
-    if (!window.confirm(`Delete "${label}"?`)) return;
+    const ok = await confirmAction({
+      title: `Delete "${label}"?`,
+      description: `This ${activeCT.info.singularName} and its notes are removed from ${activeCT.info.displayName} and from the public API. This can't be undone.`,
+      action: `Delete ${activeCT.info.singularName}`,
+    });
+    if (!ok) return;
     await api.deleteEntry(activeCT.info.pluralName, Number(active.id));
     setEntries((list) => list.filter((e) => e.id !== active.id));
     navigate(`/${activeCT.info.pluralName}`);
   }
 
-  const collections = contentTypes.map((ct) => ({
-    id: ct.info.pluralName,
-    label: ct.info.displayName,
-    count: activeCT?.info.pluralName === ct.info.pluralName ? entries.length : undefined,
-  }));
+  const activeId = activeCT?.info.pluralName ?? "";
+  const entriesReady = !!activeCT && loadedFor === activeCT.info.pluralName;
+
+  // One <AppNav>: standalone it is this app's sidebar, inside Clawnify the
+  // dashboard lists the same libraries in its own sidebar.
+  const nav = [
+    {
+      items: [
+        HOME,
+        ...contentTypes.map((ct) => ({
+          id: ct.info.pluralName,
+          label: ct.info.displayName,
+          href: `/${ct.info.pluralName}`,
+          icon: "database",
+          count: ct.info.pluralName === activeId && entriesReady ? entries.length : undefined,
+        })),
+      ],
+    },
+  ];
 
   return (
-    <div className={`h-screen flex ${embedded ? "flex-col" : ""} bg-background text-foreground overflow-hidden`}>
-      <Sidebar
-        collections={collections}
-        activeId={activeCT?.info.pluralName ?? ""}
-        onSelect={(id) => navigate(`/${id}`)}
-        contentTypes={contentTypes}
-        onContentTypesChange={refreshContentTypes}
-      />
-      {/* min-h-0: in the dashboard the shell is a column, and without it main
-          grows to the table's full height and the table never scrolls. */}
-      <main className="flex-1 flex flex-col min-w-0 min-h-0">
-        <div className="flex items-center gap-2 px-4 h-12 border-b border-border">
-          <h1 className="text-[1.25rem] font-bold tracking-tight leading-none truncate">
-            {activeCT?.info.displayName ?? "OpenCMS"}
-          </h1>
-          {activeCT && (
-            <span className="text-xs text-muted-foreground tabular-nums">
-              {entries.length}
-            </span>
-          )}
-          <div className="flex-1" />
-          <Button variant="ghost" size="sm" className="h-8 w-8 p-0" title="Filter">
-            <Filter className="size-4" />
-          </Button>
-          <Button variant="ghost" size="sm" className="h-8 w-8 p-0" title="Search">
-            <Search className="size-4" />
-          </Button>
-          <Button
-            size="sm"
-            onClick={createEntry}
-            disabled={!activeCT}
-            className="h-8 gap-1.5"
-          >
-            <Plus className="size-4" />
-            New {activeCT?.info.singularName ?? "entry"}
-          </Button>
-        </div>
-        {activeCT ? (
+    <div className="flex h-dvh min-h-0 flex-col overflow-hidden bg-background text-foreground md:flex-row">
+      <AppNav title="CMS" icon="database" active={activeId} groups={nav}
+        onNavigate={(item) => navigate(item.href ?? "/")} />
+      {/* min-h-0: in a column (the phone strip, the dashboard) main would
+          otherwise grow to the table's full height and never scroll. */}
+      <main className="flex min-h-0 min-w-0 flex-1 flex-col">
+        {typesLoading && !contentTypes.length ? (
           <>
-            <SlugDuplicatesBanner
-              contentType={activeCT}
-              entries={entries}
-              onOpen={(id) => navigate(`/${activeCT.info.pluralName}/${id}`)}
-            />
-            <EntriesTable
-              contentType={activeCT}
-              entries={entries}
-              onOpen={(id) => navigate(`/${activeCT.info.pluralName}/${id}`)}
-              onPatch={patchEntry}
-              onContentTypeChange={refreshContentTypes}
-              selectedId={selectedId}
-            />
+            <header className="flex h-10 shrink-0 items-center border-b border-border px-4">
+              <span className="h-3.5 w-28 animate-pulse rounded-full bg-muted" />
+            </header>
+            <EntriesSkeleton />
+          </>
+        ) : activeCT ? (
+          <>
+            <PageHeader
+              title={activeCT.info.displayName}
+              meta={entriesReady ? `${entries.length} ${entries.length === 1 ? "entry" : "entries"}` : undefined}
+            >
+              <LibraryActions
+                contentType={activeCT}
+                entryCount={entriesReady ? entries.length : undefined}
+                onContentTypesChange={refreshContentTypes}
+                onCreated={(ct) => {
+                  refreshContentTypes();
+                  navigate(`/${ct.info.pluralName}`);
+                }}
+              />
+              <Button onClick={createEntry}>
+                <Plus />
+                New {activeCT.info.singularName}
+              </Button>
+            </PageHeader>
+            {entriesReady ? (
+              <>
+                <SlugDuplicatesBanner
+                  contentType={activeCT}
+                  entries={entries}
+                  onOpen={(id) => navigate(`/${activeCT.info.pluralName}/${id}`)}
+                />
+                <EntriesTable
+                  contentType={activeCT}
+                  entries={entries}
+                  onOpen={(id) => navigate(`/${activeCT.info.pluralName}/${id}`)}
+                  onPatch={patchEntry}
+                  onContentTypeChange={refreshContentTypes}
+                  onCreate={createEntry}
+                  selectedId={selectedId}
+                />
+              </>
+            ) : (
+              <EntriesSkeleton />
+            )}
           </>
         ) : (
-          <div className="flex-1 flex items-center justify-center text-sm text-muted-foreground">
-            No libraries yet. Create one from the sidebar.
-          </div>
+          <>
+            <PageHeader title="CMS" />
+            <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 text-center">
+              <span className="flex size-10 items-center justify-center rounded-md bg-accent-tint text-accent-text">
+                <Database className="size-5" />
+              </span>
+              <div className="space-y-1">
+                <h2 className="text-[0.9375rem] font-semibold">No libraries yet</h2>
+                <p className="max-w-sm text-sm text-muted-foreground">
+                  A library is one kind of content, such as articles or products: a table of
+                  entries with its own fields and a public JSON API.
+                </p>
+              </div>
+              <NewLibraryButton
+                onCreated={(ct) => {
+                  refreshContentTypes();
+                  navigate(`/${ct.info.pluralName}`);
+                }}
+              />
+            </div>
+          </>
         )}
       </main>
 
@@ -168,8 +217,8 @@ export function App() {
         <SheetContent
           side="right"
           showCloseButton={false}
-          overlayClassName="bg-white/40 backdrop-blur-none supports-backdrop-filter:backdrop-blur-none"
-          className="w-full sm:max-w-[80vw] lg:max-w-[1200px] p-0 gap-0"
+          overlayClassName="bg-black/10"
+          className="p-0 gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-[80vw] data-[side=right]:lg:max-w-[1200px]"
           onOpenAutoFocus={(e) => e.preventDefault()}
         >
           {active && activeCT && (

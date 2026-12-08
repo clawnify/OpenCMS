@@ -8,6 +8,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { Tip } from "@/components/ui/tooltip";
 
 /**
  * Documents the public read-only JSON API for a library. The list/read routes
@@ -30,7 +31,7 @@ export function ApiDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-lg overflow-hidden p-0 gap-0">
+      <DialogContent className="sm:max-w-lg p-0 gap-0">
         <DialogHeader className="px-5 pt-5 pb-3">
           <DialogTitle>Public API · {displayName}</DialogTitle>
           <DialogDescription>
@@ -78,9 +79,7 @@ export function ApiDialog({
 function Zone({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="space-y-1.5">
-      <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-        {label}
-      </div>
+      <div className="text-[0.8125rem] font-medium text-muted-foreground">{label}</div>
       {children}
     </div>
   );
@@ -89,7 +88,7 @@ function Zone({ label, children }: { label: string; children: React.ReactNode })
 function EndpointRow({ method, path, desc }: { method: string; path: string; desc: string }) {
   return (
     <div className="flex items-center gap-2 text-sm">
-      <span className="inline-flex w-11 shrink-0 justify-center rounded-sm bg-success-tint px-1.5 py-0.5 text-[11px] font-semibold text-success">
+      <span className="inline-flex h-5 w-11 shrink-0 items-center justify-center rounded-xs bg-success-tint text-xs font-medium text-success">
         {method}
       </span>
       <code className="font-mono text-xs text-foreground">{path}</code>
@@ -132,26 +131,28 @@ async function copyText(text: string): Promise<boolean> {
 function CodeBlock({ text }: { text: string }) {
   const [copied, setCopied] = useState(false);
   return (
-    <div className="group relative rounded-md border border-border bg-muted/40">
+    <div className="group relative rounded-sm bg-muted">
       <pre className="overflow-x-auto px-3 py-2.5 text-xs font-mono whitespace-pre-wrap break-all">
         {text}
       </pre>
-      <button
-        onClick={async () => {
-          const ok = await copyText(text);
-          if (ok) {
-            setCopied(true);
-            setTimeout(() => setCopied(false), 1500);
-          }
-        }}
-        title="Copy"
-        className={cn(
-          "absolute right-1.5 top-1.5 inline-flex size-6 items-center justify-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground",
-          "opacity-0 group-hover:opacity-100 focus:opacity-100",
-        )}
-      >
-        {copied ? <Check className="size-3.5 text-success" strokeWidth={2.5} /> : <Copy className="size-3.5" />}
-      </button>
+      <Tip label={copied ? "Copied" : "Copy"}>
+        <button
+          onClick={async () => {
+            const ok = await copyText(text);
+            if (ok) {
+              setCopied(true);
+              setTimeout(() => setCopied(false), 1500);
+            }
+          }}
+          aria-label="Copy"
+          className={cn(
+            "absolute right-1.5 top-1.5 inline-flex size-6 items-center justify-center rounded-sm bg-card text-muted-foreground shadow-raised hover:text-foreground",
+            "opacity-0 group-hover:opacity-100 focus:opacity-100 [[data-agent]_&]:opacity-100",
+          )}
+        >
+          {copied ? <Check className="size-3.5 text-success" strokeWidth={2.5} /> : <Copy className="size-3.5" />}
+        </button>
+      </Tip>
     </div>
   );
 }

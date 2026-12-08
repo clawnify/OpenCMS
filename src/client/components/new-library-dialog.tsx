@@ -134,7 +134,6 @@ export function NewLibraryDialog({
               placeholder="Articles"
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
-              className="h-9"
             />
           </Field>
           <div className="grid grid-cols-2 gap-3">
@@ -145,7 +144,7 @@ export function NewLibraryDialog({
                   setTouchedSingular(true);
                   setSingular(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"));
                 }}
-                className="h-9 font-mono text-sm"
+                className="font-mono"
                 placeholder="article"
               />
             </Field>
@@ -156,7 +155,7 @@ export function NewLibraryDialog({
                   setTouchedPlural(true);
                   setPlural(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"));
                 }}
-                className="h-9 font-mono text-sm"
+                className="font-mono"
                 placeholder="articles"
               />
             </Field>
@@ -165,14 +164,14 @@ export function NewLibraryDialog({
             Public REST: <code className="font-mono">GET /api/entries/{plural || "…"}</code>
           </div>
           {error && (
-            <div className="text-xs text-destructive bg-destructive/10 rounded px-2 py-1.5">
+            <div className="text-xs text-destructive bg-destructive-tint rounded-sm px-2 py-1.5">
               {error}
             </div>
           )}
         </div>
 
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={busy}>
+          <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={busy}>
             Cancel
           </Button>
           <Button onClick={create} disabled={busy}>
@@ -187,7 +186,7 @@ export function NewLibraryDialog({
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="space-y-1.5">
-      <Label className="text-xs text-muted-foreground font-normal">{label}</Label>
+      <Label>{label}</Label>
       {children}
     </div>
   );

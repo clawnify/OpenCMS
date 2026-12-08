@@ -36,7 +36,7 @@ export function SlugDuplicatesBanner({ contentType, entries, onOpen }: SlugDupli
   return (
     <div
       role="status"
-      className="mx-4 my-3 flex gap-3 rounded-md border border-warning/30 bg-warning-tint px-3 py-2.5 text-sm text-foreground"
+      className="mx-4 my-3 flex gap-3 rounded-md bg-warning-tint px-3 py-2.5 text-sm text-foreground"
     >
       <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
       <div className="flex flex-col gap-1.5 min-w-0">
@@ -49,7 +49,7 @@ export function SlugDuplicatesBanner({ contentType, entries, onOpen }: SlugDupli
         <ul className="flex flex-col gap-1">
           {groups.map(([value, ids]) => (
             <li key={value} className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <code className="font-mono text-xs bg-background/60 rounded px-1 py-0.5">{value}</code>
+              <code className="font-mono text-xs bg-card rounded-xs px-1 py-0.5">{value}</code>
               {ids.map((id) => {
                 const entry = entries.find((e) => e.id === id);
                 const label = String(entry?.title ?? entry?.name ?? `#${id}`);

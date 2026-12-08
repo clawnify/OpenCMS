@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
+import { Tip } from "@/components/ui/tooltip";
 import { DynamicField } from "./dynamic-field";
 import { api } from "@/lib/api";
 import {
@@ -159,8 +160,8 @@ export function EntryEditor({
 
   const notesPanel =
     notesOpened || notes.trim() ? (
-      <div className="rounded-lg border border-border bg-muted/30 px-3 py-2.5 space-y-2">
-        <div className="flex items-center gap-1.5 text-sm">
+      <div className="rounded-md px-3 py-2.5 space-y-2 shadow-edge">
+        <div className="flex items-center gap-1.5 text-sm font-medium">
           <NotebookPen className="size-3.5 text-muted-foreground" />
           Notes
         </div>
@@ -172,7 +173,7 @@ export function EntryEditor({
             patch({ [NOTES_KEY]: e.target.value });
           }}
           placeholder="The angle, what you know about this first-hand, what to avoid…"
-          className="min-h-24 bg-background text-sm"
+          className="min-h-24"
           data-field={NOTES_KEY}
         />
         <p className="text-xs text-muted-foreground">
@@ -192,11 +193,16 @@ export function EntryEditor({
 
   return (
     <div className="flex h-full flex-col bg-background border-l border-border">
-      <div className="flex items-center gap-2 px-4 h-12 border-b border-border">
-        <Button variant="ghost" size="sm" onClick={onClose} className="h-7 w-7 p-0">
-          <X className="size-4" />
-        </Button>
-        <div className="flex-1" />
+      {/* 40px, the page toolbar's height, so the panel's rule meets it. */}
+      <div className="flex h-10 shrink-0 items-center gap-1.5 border-b border-border px-2">
+        <Tip label="Close">
+          <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close">
+            <X />
+          </Button>
+        </Tip>
+        <span className="min-w-0 flex-1 truncate text-[0.8125rem] text-muted-foreground">
+          {contentType.info.displayName}
+        </span>
         <span
           className={cn(
             "text-xs",
@@ -211,16 +217,19 @@ export function EntryEditor({
               ? "Error"
               : "Saved"}
         </span>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={onDelete}
-          className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive"
-        >
-          <Trash2 className="size-4" />
-        </Button>
+        <Tip label={`Delete ${contentType.info.singularName}`}>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onDelete}
+            aria-label={`Delete ${contentType.info.singularName}`}
+            className="hover:text-destructive"
+          >
+            <Trash2 />
+          </Button>
+        </Tip>
         {supportsPublish && (
-          <Button onClick={togglePublish} size="sm" className="h-7">
+          <Button onClick={togglePublish}>
             {local.status === "live" ? "Unpublish" : "Publish"}
           </Button>
         )}
@@ -304,34 +313,37 @@ function FieldRow({
   return (
     <div
       className={cn(
-        "grid grid-cols-[140px_1fr] gap-3",
-        align === "center" ? "items-center" : "items-start pt-1",
+        "grid gap-1.5 sm:grid-cols-[140px_1fr] sm:gap-3",
+        align === "center" ? "sm:items-center" : "items-start pt-1",
       )}
     >
-      <Label className="text-sm text-muted-foreground font-normal flex items-center gap-1.5">
+      <Label className="flex items-center gap-1.5">
         {label}
         {required && <span className="text-destructive ml-0.5">*</span>}
         {aiEnabled && onRegenerate && (
-          <button
-            onClick={onRegenerate}
-            disabled={generating}
-            className="ml-auto inline-flex items-center justify-center size-5 rounded hover:bg-accent text-muted-foreground hover:text-foreground disabled:opacity-50"
-            title={generating ? "Generating…" : "Regenerate with AI"}
-            type="button"
-          >
-            {generating ? (
-              <Loader2 className="size-3.5 animate-spin" />
-            ) : (
-              <Sparkles className="size-3.5" />
-            )}
-          </button>
+          <Tip label={generating ? "Generating…" : "Regenerate with AI (costs credits)"}>
+            <button
+              onClick={onRegenerate}
+              disabled={generating}
+              aria-label="Regenerate with AI"
+              className="ml-auto inline-flex items-center justify-center size-6 rounded-sm hover:bg-muted text-muted-foreground hover:text-foreground disabled:opacity-50"
+              type="button"
+            >
+              {generating ? (
+                <Loader2 className="size-3.5 animate-spin" />
+              ) : (
+                <Sparkles className="size-3.5" />
+              )}
+            </button>
+          </Tip>
         )}
       </Label>
       <div className="min-w-0">
         {generating ? (
-          <div className="flex items-center gap-2 text-xs text-muted-foreground italic">
-            <Loader2 className="size-3 animate-spin" />
-            Generating with AI…
+          <div className="flex h-8 items-center gap-2 text-[0.8125rem] text-muted-foreground">
+            <Sparkles className="size-3.5" />
+            <span className="animate-pulse">Generating with AI</span>
+            <Elapsed />
           </div>
         ) : (
           children
@@ -339,6 +351,16 @@ function FieldRow({
       </div>
     </div>
   );
+}
+
+/** Seconds since mount: work of unknown length shows that it is still going. */
+function Elapsed() {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setSeconds((n) => n + 1), 1000);
+    return () => clearInterval(t);
+  }, []);
+  return <span className="tabular-nums">· {seconds}s</span>;
 }
 
 // ── Auto-trigger evaluation ────────────────────────────────────────

@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
-import { ImagePlus, Code, Eye } from "lucide-react";
+import { ImagePlus, Code, Eye, Globe, X } from "lucide-react";
+import { Tip } from "@/components/ui/tooltip";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
@@ -90,9 +91,10 @@ function UidField({ value, onChange, publicOrigin, fieldKey }: FieldProps) {
         href={previewUrl}
         target="_blank"
         rel="noreferrer"
-        className="text-xs text-muted-foreground hover:text-foreground truncate"
+        className="inline-flex min-w-0 items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
       >
-        🌐 {previewUrl}
+        <Globe className="size-3 shrink-0" />
+        <span className="truncate">{previewUrl}</span>
       </a>
     </div>
   );
@@ -125,7 +127,7 @@ function EnumerationField({
   return (
     <Select value={v} onValueChange={(next) => onChange(next)}>
       {isStatus ? (
-        <SelectTrigger className="h-7 w-auto border-0 bg-transparent p-0 shadow-none focus:ring-0 gap-0 [&>svg]:hidden">
+        <SelectTrigger className="w-auto gap-0 rounded-full bg-transparent p-0 shadow-none data-[size=default]:h-5 [&>svg]:hidden">
           <StatusPill status={(v as "draft" | "live") ?? "draft"} withChevron />
         </SelectTrigger>
       ) : (
@@ -180,12 +182,15 @@ function ImageField({ value, onChange }: FieldProps) {
             className="h-32 rounded-md object-cover cursor-pointer"
             onClick={() => fileRef.current?.click()}
           />
-          <button
-            onClick={() => onChange(null)}
-            className="absolute -top-1 -right-1 size-5 rounded-full bg-foreground text-background text-xs flex items-center justify-center opacity-0 group-hover:opacity-100"
-          >
-            ×
-          </button>
+          <Tip label="Remove image">
+            <button
+              onClick={() => onChange(null)}
+              aria-label="Remove image"
+              className="absolute top-1.5 right-1.5 flex size-6 items-center justify-center rounded-sm bg-card text-foreground shadow-raised opacity-0 group-hover:opacity-100 focus-visible:opacity-100 [[data-agent]_&]:opacity-100"
+            >
+              <X className="size-3.5" />
+            </button>
+          </Tip>
         </div>
       ) : (
         <Button
@@ -206,8 +211,8 @@ function HtmlField({ value, onChange }: FieldProps) {
   const [tab, setTab] = useState<"code" | "preview">("code");
   const html = typeof value === "string" ? value : "";
   return (
-    <div className="w-full rounded-md border border-input overflow-hidden">
-      <div className="flex items-center border-b border-input bg-muted/40 text-xs">
+    <div className="w-full overflow-hidden rounded-sm shadow-edge">
+      <div className="flex items-center border-b border-border bg-muted text-[0.8125rem]">
         <TabButton active={tab === "code"} onClick={() => setTab("code")} icon={<Code className="size-3.5" />}>
           Code
         </TabButton>
@@ -223,6 +228,7 @@ function HtmlField({ value, onChange }: FieldProps) {
           className="w-full min-h-[200px] bg-background px-2 py-1.5 text-sm font-mono outline-none"
         />
       ) : (
+        // A faithful render of the entry's HTML: the page's own white canvas.
         <iframe
           srcDoc={html}
           sandbox=""

@@ -15,7 +15,9 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
+import { Tip } from "@/components/ui/tooltip";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -50,6 +52,7 @@ interface EntriesTableProps {
   onOpen: (id: number) => void;
   onPatch: (id: number, patch: Record<string, unknown>) => void;
   onContentTypeChange: () => void;
+  onCreate: () => void;
   selectedId: number | null;
 }
 
@@ -76,6 +79,7 @@ export function EntriesTable({
   onOpen,
   onPatch,
   onContentTypeChange,
+  onCreate,
   selectedId,
 }: EntriesTableProps) {
   const [sorting, setSorting] = useState<SortingState>([]);
@@ -168,32 +172,36 @@ export function EntriesTable({
                   onCheckedChange={(v) => row.toggleSelected(!!v)}
                   aria-label="Select row"
                 />
-                <button
-                  onClick={() => onOpen(id)}
-                  title="Open entry"
-                  className={cn(
-                    "inline-flex size-5 items-center justify-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground",
-                    revealed ? "opacity-100" : "opacity-0 group-hover:opacity-100",
-                  )}
-                >
-                  <Maximize className="size-3.5" />
-                </button>
-                {aiFieldKeys.length > 0 && (
+                <Tip label="Open entry">
                   <button
-                    onClick={() => regenerateRow(id)}
-                    disabled={rowBusy}
-                    title={rowBusy ? "Regenerating…" : "Regenerate AI fields"}
+                    onClick={() => onOpen(id)}
+                    aria-label="Open entry"
                     className={cn(
-                      "inline-flex size-5 items-center justify-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground",
-                      revealed || rowBusy ? "opacity-100" : "opacity-0 group-hover:opacity-100",
+                      "inline-flex size-6 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground [[data-agent]_&]:opacity-100",
+                      revealed ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
                     )}
                   >
-                    {rowBusy ? (
-                      <Loader2 className="size-3.5 animate-spin" />
-                    ) : (
-                      <Sparkles className="size-3.5" />
-                    )}
+                    <Maximize className="size-3.5" />
                   </button>
+                </Tip>
+                {aiFieldKeys.length > 0 && (
+                  <Tip label={rowBusy ? "Regenerating…" : "Regenerate AI fields (costs credits)"}>
+                    <button
+                      onClick={() => regenerateRow(id)}
+                      disabled={rowBusy}
+                      aria-label="Regenerate AI fields"
+                      className={cn(
+                        "inline-flex size-6 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground [[data-agent]_&]:opacity-100",
+                        revealed || rowBusy ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
+                      )}
+                    >
+                      {rowBusy ? (
+                        <Loader2 className="size-3.5 animate-spin" />
+                      ) : (
+                        <Sparkles className="size-3.5" />
+                      )}
+                    </button>
+                  </Tip>
                 )}
               </div>
             </CellStop>
@@ -233,24 +241,26 @@ export function EntriesTable({
                   onOpenSheet={() => onOpen(row.original.id)}
                 />
                 {aiEnabled && (
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      regenerateCell(row.original.id, key);
-                    }}
-                    disabled={busy}
-                    className={cn(
-                      "absolute -top-0.5 right-0 size-5 rounded bg-background/90 border border-border shadow-sm inline-flex items-center justify-center text-muted-foreground hover:text-foreground",
-                      busy ? "opacity-100" : "opacity-0 group-hover/cell:opacity-100",
-                    )}
-                    title={busy ? "Generating…" : hasValue ? "Regenerate with AI" : "Generate with AI"}
-                  >
-                    {busy ? (
-                      <Loader2 className="size-3 animate-spin" />
-                    ) : (
-                      <Sparkles className="size-3" />
-                    )}
-                  </button>
+                  <Tip label={busy ? "Generating…" : hasValue ? "Regenerate with AI (costs credits)" : "Generate with AI (costs credits)"}>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        regenerateCell(row.original.id, key);
+                      }}
+                      disabled={busy}
+                      aria-label={hasValue ? "Regenerate with AI" : "Generate with AI"}
+                      className={cn(
+                        "absolute top-1/2 right-0 size-6 -translate-y-1/2 rounded-sm bg-card shadow-raised inline-flex items-center justify-center text-muted-foreground hover:text-foreground [[data-agent]_&]:opacity-100",
+                        busy ? "opacity-100" : "opacity-0 group-hover/cell:opacity-100 focus-visible:opacity-100",
+                      )}
+                    >
+                      {busy ? (
+                        <Loader2 className="size-3 animate-spin" />
+                      ) : (
+                        <Sparkles className="size-3" />
+                      )}
+                    </button>
+                  </Tip>
                 )}
               </div>
             </CellStop>
@@ -295,6 +305,10 @@ export function EntriesTable({
     defaultColumn: { minSize: 60, size: 160, maxSize: 480 },
   });
 
+  // Vertical rules only pay off on a wide grid (DESIGN.md → Table pages):
+  // six or more columns, where they keep a row scannable.
+  const columnRules = visibleFieldEntries(contentType).length >= 6;
+
   return (
     <div
       className="flex-1 overflow-auto [&>[data-slot=table-container]]:overflow-x-visible"
@@ -302,7 +316,10 @@ export function EntriesTable({
       onBlur={() => focusColumn(null)}
     >
       <Table
-        className="table-fixed border-collapse [&_tr>:nth-last-child(n+3)]:border-r [&_tr>*]:border-border [&_tbody_tr:last-child]:border-b [&_tbody_tr:last-child]:border-border"
+        className={cn(
+          "table-fixed border-collapse [&_tbody_tr:last-child]:border-b",
+          columnRules && "[&_tr>:nth-last-child(n+3)]:border-r [&_tr>*]:border-rule",
+        )}
       >
         <TableHeader>
           {table.getHeaderGroups().map((hg) => (
@@ -314,7 +331,7 @@ export function EntriesTable({
                     width: `${h.getSize()}px`,
                     maxWidth: `${h.column.columnDef.maxSize ?? h.getSize()}px`,
                   }}
-                  className="text-xs uppercase tracking-wide text-muted-foreground font-medium overflow-hidden text-ellipsis"
+                  className="overflow-hidden text-ellipsis"
                 >
                   {h.isPlaceholder
                     ? null
@@ -327,24 +344,14 @@ export function EntriesTable({
           ))}
         </TableHeader>
         <TableBody>
-          {table.getRowModel().rows.length === 0 ? (
-            <TableRow>
-              <TableCell
-                colSpan={columns.length + 1}
-                className="h-32 text-center text-muted-foreground"
-              >
-                No entries yet. Click + to create one.
-              </TableCell>
-            </TableRow>
-          ) : (
-            table.getRowModel().rows.map((row) => (
+          {table.getRowModel().rows.map((row) => (
               <TableRow
                 key={row.id}
                 onClick={() => setActiveRow(row.original.id)}
                 onDoubleClick={() => onOpen(row.original.id)}
                 className={cn(
                   "group",
-                  selectedId === row.original.id && "bg-accent/40",
+                  selectedId === row.original.id && "bg-muted",
                 )}
               >
                 {row.getVisibleCells().map((cell) => (
@@ -354,17 +361,53 @@ export function EntriesTable({
                       width: `${cell.column.getSize()}px`,
                       maxWidth: `${cell.column.columnDef.maxSize ?? cell.column.getSize()}px`,
                     }}
-                    className="py-2 overflow-hidden"
+                    className="overflow-hidden"
                   >
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </TableCell>
                 ))}
                 <TableCell aria-hidden="true" className="p-0" />
               </TableRow>
-            ))
-          )}
+            ))}
         </TableBody>
       </Table>
+      {entries.length === 0 && (
+        <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
+          <div className="space-y-1">
+            <h2 className="text-[0.9375rem] font-semibold">
+              No {contentType.info.displayName.toLowerCase()} yet
+            </h2>
+            <p className="max-w-sm text-sm text-muted-foreground">
+              Add the first {contentType.info.singularName}, then edit it right in the table.
+              Add a column with + in the header.
+            </p>
+          </div>
+          <Button variant="outline" onClick={onCreate}>
+            <Plus />
+            New {contentType.info.singularName}
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Loading is the shape of the answer: a header and a few rows. */
+export function EntriesSkeleton() {
+  return (
+    <div className="flex-1 overflow-hidden" aria-busy="true" aria-label="Loading entries">
+      <div className="flex h-8 items-center gap-6 border-b border-rule px-3">
+        {[64, 120, 96, 72].map((w, i) => (
+          <span key={i} className="h-2.5 animate-pulse rounded-full bg-muted" style={{ width: w }} />
+        ))}
+      </div>
+      {Array.from({ length: 8 }, (_, r) => (
+        <div key={r} className="flex h-8 items-center gap-6 border-b border-rule px-3">
+          {[64, 180, 120, 56].map((w, i) => (
+            <span key={i} className="h-2.5 animate-pulse rounded-full bg-muted" style={{ width: w - ((r * 13 + i * 7) % 30) }} />
+          ))}
+        </div>
+      ))}
     </div>
   );
 }
@@ -418,19 +461,21 @@ function ColumnHeader({
     <div className="group/col flex items-center gap-1.5">
       <span className="truncate">{label}</span>
       <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <button
-            type="button"
-            className={cn(
-              "ml-auto inline-flex items-center justify-center size-5 rounded-sm transition-opacity hover:bg-accent",
-              aiEnabled ? "text-foreground" : "text-muted-foreground/50 hover:text-foreground",
-              showAi ? "opacity-100" : "opacity-0 group-hover/col:opacity-100",
-            )}
-            title={aiEnabled ? "AI is on for this column" : "Configure AI for this column"}
-          >
-            <Sparkles className="size-3.5" />
-          </button>
-        </PopoverTrigger>
+        <Tip label={aiEnabled ? "AI is on for this column" : "Configure this column and its AI"}>
+          <PopoverTrigger asChild>
+            <button
+              type="button"
+              aria-label={`Configure ${label}`}
+              className={cn(
+                "ml-auto inline-flex items-center justify-center size-6 rounded-sm transition-opacity hover:bg-muted [[data-agent]_&]:opacity-100",
+                aiEnabled ? "text-foreground" : "text-muted-foreground hover:text-foreground",
+                showAi ? "opacity-100" : "opacity-0 group-hover/col:opacity-100 focus-visible:opacity-100",
+              )}
+            >
+              <Sparkles className="size-3.5" />
+            </button>
+          </PopoverTrigger>
+        </Tip>
         <PopoverContent
           side="bottom"
           align="end"
@@ -450,13 +495,12 @@ function ColumnHeader({
             }}
           />
           {aiEnabled && entries.length > 0 && (
-            <div className="border-t border-border px-3 py-2 bg-muted/40">
+            <div className="border-t border-border px-3 py-2">
               <Button
-                variant="ghost"
-                size="sm"
+                variant="outline"
                 onClick={regenerateAll}
                 disabled={bulkBusy}
-                className="h-7 w-full justify-start gap-1.5 text-xs"
+                className="w-full"
               >
                 {bulkBusy ? (
                   <Loader2 className="size-3.5 animate-spin" />
@@ -514,15 +558,17 @@ function AddColumnHeader({
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          title="Add field"
-          className="mx-auto flex size-5 items-center justify-center rounded-sm text-muted-foreground hover:bg-accent hover:text-foreground"
-        >
-          <Plus className="size-3.5" />
-        </button>
-      </PopoverTrigger>
+      <Tip label="Add field">
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            aria-label="Add field"
+            className="mx-auto flex size-6 items-center justify-center rounded-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+          >
+            <Plus className="size-3.5" />
+          </button>
+        </PopoverTrigger>
+      </Tip>
       <PopoverContent side="bottom" align="end" sideOffset={6} className="w-72 p-3">
         <form
           onSubmit={(e) => {
@@ -532,7 +578,7 @@ function AddColumnHeader({
           className="space-y-3"
         >
           <div className="space-y-1.5">
-            <label className="text-xs text-muted-foreground">Field key</label>
+            <Label>Field key</Label>
             <Input
               autoFocus
               value={key}
@@ -542,7 +588,7 @@ function AddColumnHeader({
             />
           </div>
           <div className="space-y-1.5">
-            <label className="text-xs text-muted-foreground">Type</label>
+            <Label>Type</Label>
             <Select value={type} onValueChange={(t: AttributeType) => setType(t)}>
               <SelectTrigger className="w-full">
                 <SelectValue />
@@ -563,7 +609,7 @@ function AddColumnHeader({
             </Select>
           </div>
           {error && <p className="text-xs text-destructive">{error}</p>}
-          <Button type="submit" size="sm" disabled={busy} className="w-full">
+          <Button type="submit" disabled={busy} className="w-full">
             {busy ? "Adding…" : "Add field"}
           </Button>
         </form>
