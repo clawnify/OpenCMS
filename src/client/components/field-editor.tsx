@@ -101,10 +101,17 @@ export function FieldEditor({
   onRemove,
 }: FieldEditorProps) {
   const [draft, setDraft] = useState<Attribute>(attribute);
+  // The enum box keeps exactly what was typed and the draft gets the cleaned
+  // list. Drawing the box from the cleaned list would drop a new line or a
+  // space the moment it is typed.
+  const [enumText, setEnumText] = useState(enumLines(attribute));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => setDraft(attribute), [attribute]);
+  useEffect(() => {
+    setDraft(attribute);
+    setEnumText(enumLines(attribute));
+  }, [attribute]);
 
   const locked = isFieldLocked(attribute);
   const typeChanged = draft.type !== attribute.type;
@@ -182,15 +189,16 @@ export function FieldEditor({
               Enum values (one per line)
             </Label>
             <textarea
-              value={((draft as EnumerationAttribute).enum ?? []).join("\n")}
-              onChange={(e) =>
+              value={enumText}
+              onChange={(e) => {
+                setEnumText(e.target.value);
                 patchDraft({
                   enum: e.target.value
                     .split("\n")
                     .map((s) => s.trim())
                     .filter(Boolean),
-                } as Partial<EnumerationAttribute>)
-              }
+                } as Partial<EnumerationAttribute>);
+              }}
               className="w-full min-h-[80px] rounded-md border border-input bg-transparent px-2 py-1.5 text-sm font-mono"
               placeholder="draft&#10;live"
             />
@@ -254,6 +262,10 @@ export function FieldEditor({
       </div>
     </div>
   );
+}
+
+function enumLines(attribute: Attribute): string {
+  return ((attribute as EnumerationAttribute).enum ?? []).join("\n");
 }
 
 function Toggle({
