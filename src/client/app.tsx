@@ -107,7 +107,9 @@ export function App() {
         contentTypes={contentTypes}
         onContentTypesChange={refreshContentTypes}
       />
-      <main className="flex-1 flex flex-col min-w-0">
+      {/* min-h-0: in the dashboard the shell is a column, and without it main
+          grows to the table's full height and the table never scrolls. */}
+      <main className="flex-1 flex flex-col min-w-0 min-h-0">
         <div className="flex items-center gap-2 px-4 h-12 border-b border-border">
           <h1 className="text-[1.25rem] font-bold tracking-tight leading-none truncate">
             {activeCT?.info.displayName ?? "OpenCMS"}
