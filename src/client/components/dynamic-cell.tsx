@@ -65,7 +65,7 @@ export function DynamicCell(props: CellProps) {
     case "uid":
       return <TextCell {...props} className="font-mono text-xs text-muted-foreground" />;
     case "text":
-      return <TextCell {...props} className="text-muted-foreground" placeholder="—" />;
+      return <LongTextPreviewCell {...props} />;
     case "string":
     default:
       return <TextCell {...props} />;
@@ -78,15 +78,13 @@ function TextCell({
   value,
   onCommit,
   className,
-  placeholder,
   fieldKey,
-}: CellProps & { className?: string; placeholder?: string }) {
+}: CellProps & { className?: string }) {
   const [local, setLocal] = useState(String(value ?? ""));
   useEffect(() => setLocal(String(value ?? "")), [value]);
   return (
     <input
       value={local}
-      placeholder={placeholder}
       onChange={(e) => setLocal(e.target.value)}
       onBlur={() => {
         if (local !== String(value ?? "")) onCommit(local);
@@ -379,6 +377,22 @@ function DateTimeCell({ value, onCommit, fieldKey }: CellProps) {
         </div>
       </PopoverContent>
     </Popover>
+  );
+}
+
+/** Long text is edited in the side panel, whose box keeps line breaks. A
+ *  one-line input here would drop them from the text it saves. */
+function LongTextPreviewCell({ value, onOpenSheet, fieldKey }: CellProps) {
+  const text = String(value ?? "");
+  return (
+    <button
+      onClick={onOpenSheet}
+      data-field={fieldKey}
+      title={text || undefined}
+      className="block w-full text-left text-sm text-muted-foreground truncate hover:text-foreground"
+    >
+      {text || "\u2014"}
+    </button>
   );
 }
 
