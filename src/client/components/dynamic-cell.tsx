@@ -17,7 +17,8 @@ import { StatusPill } from "./status-pill";
 import { Checkbox } from "@/components/ui/checkbox";
 import { api } from "@/lib/api";
 import type { Attribute, EnumerationAttribute } from "@/lib/content-types";
-import { cn, pillColor } from "@/lib/utils";
+import { cn, categoryClasses } from "@/lib/utils";
+import { Tip } from "@/components/ui/tooltip";
 
 // Free-text fields that name a category-like value render as colored data pills.
 const CATEGORICAL_KEYS = new Set(["category", "author", "tag", "type", "owner"]);
@@ -98,7 +99,7 @@ function TextCell({
       }}
       data-field={fieldKey}
       className={cn(
-        "w-full bg-transparent text-sm focus:outline-none border-0 ring-0 px-0 py-0",
+        "w-full bg-transparent text-[0.8125rem] focus:outline-none border-0 ring-0 px-0 py-0",
         className,
       )}
     />
@@ -131,7 +132,7 @@ function PillCell({ value, onCommit, fieldKey }: CellProps) {
           }
         }}
         data-field={fieldKey}
-        className="w-full bg-transparent text-sm focus:outline-none border-0 ring-0 px-0 py-0"
+        className="w-full bg-transparent text-[0.8125rem] focus:outline-none border-0 ring-0 px-0 py-0"
       />
     );
   }
@@ -141,24 +142,27 @@ function PillCell({ value, onCommit, fieldKey }: CellProps) {
       <button
         onClick={() => setEditing(true)}
         data-field={fieldKey}
-        className="text-sm italic text-muted-foreground/60 hover:text-foreground"
+        aria-label="Set a value"
+        className="text-[0.8125rem] text-muted-foreground hover:text-foreground"
       >
         —
       </button>
     );
   }
 
-  const c = pillColor(str.toLowerCase());
   return (
-    <button
-      onClick={() => setEditing(true)}
-      data-field={fieldKey}
-      title={str}
-      className="inline-flex max-w-full items-center truncate rounded-full px-2 py-0.5 text-xs font-medium"
-      style={{ backgroundColor: c.bg, color: c.text }}
-    >
-      {str}
-    </button>
+    <Tip label={str}>
+      <button
+        onClick={() => setEditing(true)}
+        data-field={fieldKey}
+        className={cn(
+          "inline-flex h-5 max-w-full items-center truncate rounded-full px-2 text-[0.8125rem] leading-5 font-medium",
+          categoryClasses(str.toLowerCase()),
+        )}
+      >
+        <span className="truncate">{str}</span>
+      </button>
+    </Tip>
   );
 }
 
@@ -175,7 +179,7 @@ function NumberCell({ value, onCommit, fieldKey }: CellProps) {
         if (n !== value) onCommit(n);
       }}
       data-field={fieldKey}
-      className="w-full bg-transparent text-sm tabular-nums focus:outline-none border-0 ring-0 px-0 py-0"
+      className="w-full bg-transparent text-[0.8125rem] tabular-nums focus:outline-none border-0 ring-0 px-0 py-0"
     />
   );
 }
@@ -202,11 +206,11 @@ function EnumerationCell({
   return (
     <Select value={v} onValueChange={(next) => onCommit(next)}>
       {isStatus ? (
-        <SelectTrigger className="h-7 w-auto border-0 bg-transparent p-0 shadow-none focus:ring-0 gap-0 [&>svg]:hidden">
+        <SelectTrigger className="w-auto gap-0 rounded-full bg-transparent p-0 shadow-none data-[size=default]:h-5 [&>svg]:hidden">
           <StatusPill status={(v as "draft" | "live") ?? "draft"} withChevron />
         </SelectTrigger>
       ) : (
-        <SelectTrigger className="h-7 w-auto border-0 bg-transparent p-0 shadow-none focus:ring-0 text-sm text-muted-foreground hover:text-foreground gap-1 [&>svg]:opacity-50">
+        <SelectTrigger className="-ml-1 w-auto bg-transparent px-1 shadow-none data-[size=default]:h-6 text-[0.8125rem] text-muted-foreground hover:text-foreground gap-1 [&>svg]:opacity-50">
           <span>{v}</span>
         </SelectTrigger>
       )}
@@ -256,10 +260,11 @@ function ImageCell({ value, onCommit }: CellProps) {
         }}
       />
       {url ? (
+        <Tip label="Replace image">
         <button
           onClick={() => fileRef.current?.click()}
-          className="block h-8 w-12 rounded overflow-hidden ring-1 ring-border hover:ring-ring"
-          title="Replace image"
+          aria-label="Replace image"
+          className="block h-6 w-9 overflow-hidden rounded-sm shadow-edge hover:shadow-[inset_0_0_0_1px_var(--ring)]"
         >
           <img
             src={url}
@@ -267,14 +272,17 @@ function ImageCell({ value, onCommit }: CellProps) {
             className={cn("h-full w-full object-cover", busy && "opacity-50")}
           />
         </button>
+        </Tip>
       ) : (
-        <button
-          onClick={() => fileRef.current?.click()}
-          className="h-8 w-12 rounded bg-muted hover:bg-accent flex items-center justify-center text-muted-foreground"
-          title="Upload image"
-        >
-          <ImageIcon className="size-3" />
-        </button>
+        <Tip label="Upload image">
+          <button
+            onClick={() => fileRef.current?.click()}
+            aria-label="Upload image"
+            className="flex h-6 w-9 items-center justify-center rounded-sm bg-muted text-muted-foreground hover:text-foreground"
+          >
+            <ImageIcon className="size-3.5" />
+          </button>
+        </Tip>
       )}
     </>
   );
@@ -283,20 +291,21 @@ function ImageCell({ value, onCommit }: CellProps) {
 function HtmlCell({ value, onOpenSheet }: CellProps) {
   const html = typeof value === "string" ? value.trim() : "";
   return (
-    <button
-      onClick={onOpenSheet}
-      className="block w-full text-left text-xs font-mono text-muted-foreground truncate hover:text-foreground"
-      title="Open HTML editor"
-    >
-      {html ? (
-        <span className="inline-flex items-center gap-1">
-          <CodeIcon className="size-3 opacity-60" />
-          {html.replace(/\s+/g, " ").slice(0, 80)}
-        </span>
-      ) : (
-        <span className="italic">Click to edit HTML</span>
-      )}
-    </button>
+    <Tip label="Open HTML editor">
+      <button
+        onClick={onOpenSheet}
+        className="block w-full text-left text-xs font-mono text-muted-foreground truncate hover:text-foreground"
+      >
+        {html ? (
+          <span className="inline-flex items-center gap-1">
+            <CodeIcon className="size-3 opacity-60" />
+            {html.replace(/\s+/g, " ").slice(0, 80)}
+          </span>
+        ) : (
+          <span className="font-sans text-[0.8125rem] text-muted-foreground">Click to edit HTML</span>
+        )}
+      </button>
+    </Tip>
   );
 }
 
@@ -321,10 +330,10 @@ function DateCell({ value, onCommit, fieldKey }: CellProps) {
       <PopoverTrigger asChild>
         <button
           data-field={fieldKey}
-          className="flex items-center gap-1.5 text-sm tabular-nums text-muted-foreground hover:text-foreground focus:outline-none"
+          className="flex items-center gap-1.5 text-[0.8125rem] tabular-nums text-muted-foreground hover:text-foreground focus:outline-none"
         >
           <CalendarIcon className="size-3.5 opacity-60" />
-          {date ? format(date, "MMM d, yyyy") : <span className="italic">Pick a date</span>}
+          {date ? format(date, "MMM d, yyyy") : <span className="text-muted-foreground">Pick a date</span>}
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-auto p-0">
@@ -355,10 +364,10 @@ function DateTimeCell({ value, onCommit, fieldKey }: CellProps) {
       <PopoverTrigger asChild>
         <button
           data-field={fieldKey}
-          className="flex items-center gap-1.5 text-sm tabular-nums text-muted-foreground hover:text-foreground focus:outline-none"
+          className="flex items-center gap-1.5 text-[0.8125rem] tabular-nums text-muted-foreground hover:text-foreground focus:outline-none"
         >
           <CalendarIcon className="size-3.5 opacity-60" />
-          {date ? `${format(date, "MMM d, yyyy")} ${timePart}` : <span className="italic">Pick a date</span>}
+          {date ? `${format(date, "MMM d, yyyy")} ${timePart}` : <span className="text-muted-foreground">Pick a date</span>}
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" className="w-auto p-0">
@@ -372,7 +381,7 @@ function DateTimeCell({ value, onCommit, fieldKey }: CellProps) {
             type="time"
             value={timePart}
             onChange={(e) => commit(date, e.target.value)}
-            className="w-full rounded-sm border border-input bg-transparent px-2 py-1 text-sm tabular-nums focus:border-ring focus:outline-none"
+            className="h-8 w-full rounded-sm bg-card px-2 text-sm tabular-nums shadow-edge outline-none focus:shadow-[inset_0_0_0_1px_var(--ring),0_0_0_3px_var(--ring-halo)]"
           />
         </div>
       </PopoverContent>
@@ -385,26 +394,28 @@ function DateTimeCell({ value, onCommit, fieldKey }: CellProps) {
 function LongTextPreviewCell({ value, onOpenSheet, fieldKey }: CellProps) {
   const text = String(value ?? "");
   return (
-    <button
-      onClick={onOpenSheet}
-      data-field={fieldKey}
-      title={text || undefined}
-      className="block w-full text-left text-sm text-muted-foreground truncate hover:text-foreground"
-    >
-      {text || "\u2014"}
-    </button>
+    <Tip label={text ? text.slice(0, 280) : "Open the editor"}>
+      <button
+        onClick={onOpenSheet}
+        data-field={fieldKey}
+        className="block w-full truncate text-left text-[0.8125rem] text-muted-foreground hover:text-foreground"
+      >
+        {text || "\u2014"}
+      </button>
+    </Tip>
   );
 }
 
 function RichTextPreviewCell({ value, onOpenSheet }: CellProps) {
   return (
-    <button
-      onClick={onOpenSheet}
-      className="block w-full text-left text-sm text-muted-foreground truncate hover:text-foreground"
-      title="Open rich-text editor"
-    >
-      {previewRichText(value) || <span className="italic">Click to edit content</span>}
-    </button>
+    <Tip label="Open rich-text editor">
+      <button
+        onClick={onOpenSheet}
+        className="block w-full truncate text-left text-[0.8125rem] text-muted-foreground hover:text-foreground"
+      >
+        {previewRichText(value) || "Click to edit content"}
+      </button>
+    </Tip>
   );
 }
 
@@ -416,13 +427,14 @@ function JsonPreviewCell({ value, onOpenSheet }: CellProps) {
         ? ""
         : JSON.stringify(value);
   return (
-    <button
-      onClick={onOpenSheet}
-      className="block w-full text-left text-xs font-mono text-muted-foreground truncate hover:text-foreground"
-      title="Open JSON editor"
-    >
-      {display || <span className="italic">Click to edit JSON</span>}
-    </button>
+    <Tip label="Open JSON editor">
+      <button
+        onClick={onOpenSheet}
+        className="block w-full text-left text-xs font-mono text-muted-foreground truncate hover:text-foreground"
+      >
+        {display || <span className="font-sans text-[0.8125rem] text-muted-foreground">Click to edit JSON</span>}
+      </button>
+    </Tip>
   );
 }
 

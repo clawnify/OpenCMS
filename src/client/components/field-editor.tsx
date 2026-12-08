@@ -18,6 +18,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
@@ -138,7 +139,7 @@ export function FieldEditor({
       <div className="px-3 py-3 space-y-3 flex-1 overflow-y-auto min-h-0">
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1.5">
-            <Label className="text-xs text-muted-foreground font-normal">Display label</Label>
+            <Label>Display label</Label>
             <Input
               value={draft.displayName ?? ""}
               placeholder={fieldKey}
@@ -147,13 +148,13 @@ export function FieldEditor({
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs text-muted-foreground font-normal">Field key</Label>
+            <Label>Field key</Label>
             <Input value={fieldKey} readOnly className="h-8 font-mono text-xs bg-muted" />
           </div>
         </div>
 
         <div className="space-y-1.5">
-          <Label className="text-xs text-muted-foreground font-normal">Type</Label>
+          <Label>Type</Label>
           <Select
             value={draft.type}
             disabled={locked}
@@ -185,10 +186,10 @@ export function FieldEditor({
 
         {draft.type === "enumeration" && (
           <div className="space-y-1.5">
-            <Label className="text-xs text-muted-foreground font-normal">
+            <Label>
               Enum values (one per line)
             </Label>
-            <textarea
+            <Textarea
               value={enumText}
               onChange={(e) => {
                 setEnumText(e.target.value);
@@ -199,7 +200,7 @@ export function FieldEditor({
                     .filter(Boolean),
                 } as Partial<EnumerationAttribute>);
               }}
-              className="w-full min-h-[80px] rounded-md border border-input bg-transparent px-2 py-1.5 text-sm font-mono"
+              className="min-h-20 font-mono"
               placeholder="draft&#10;live"
             />
           </div>
@@ -228,35 +229,34 @@ export function FieldEditor({
         />
 
         {typeChanged && (
-          <div className="rounded-md border border-amber-300 bg-amber-50 text-amber-900 text-xs px-2.5 py-2">
+          <div className="rounded-sm bg-warning-tint text-warning text-xs px-2.5 py-2">
             Changing the type may discard existing values in this column. Saving will trigger
             a destructive migration after confirmation.
           </div>
         )}
 
         {error && (
-          <div className="text-xs text-destructive bg-destructive/10 rounded px-2 py-1.5">
+          <div className="text-xs text-destructive bg-destructive-tint rounded-sm px-2 py-1.5">
             {error}
           </div>
         )}
       </div>
 
-      <div className="flex items-center justify-between border-t border-border px-3 py-2 bg-muted/40 shrink-0">
+      <div className="flex items-center justify-between border-t border-border px-3 py-2 shrink-0">
         {locked || !onRemove ? (
           <span className="text-xs text-muted-foreground">{locked ? "Built-in" : ""}</span>
         ) : (
           <Button
             variant="ghost"
-            size="sm"
             onClick={onRemove}
             disabled={busy}
-            className="h-7 text-xs gap-1.5 text-destructive hover:text-destructive"
+            className="text-destructive hover:text-destructive"
           >
-            <Trash2 className="size-3" />
+            <Trash2 />
             Delete field
           </Button>
         )}
-        <Button size="sm" onClick={save} disabled={busy || !dirty} className="h-7">
+        <Button onClick={save} disabled={busy || !dirty}>
           {busy ? "Saving…" : "Save"}
         </Button>
       </div>
@@ -283,7 +283,7 @@ function Toggle({
 }) {
   return (
     <div className="flex items-center justify-between gap-2">
-      <Label className="text-sm font-normal flex items-center gap-1.5">
+      <Label className="text-sm font-normal text-foreground flex items-center gap-1.5">
         {Icon && <Icon className="size-4 text-muted-foreground" />}
         {label}
       </Label>
@@ -315,9 +315,9 @@ function AISection({
   }
 
   return (
-    <div className="rounded-md border border-border bg-muted/30">
+    <div className="rounded-md shadow-edge">
       <div className="flex items-center justify-between px-3 py-2">
-        <Label className="text-sm font-normal flex items-center gap-1.5">
+        <Label className="text-sm font-normal text-foreground flex items-center gap-1.5">
           <Sparkles className="size-3.5 text-muted-foreground" />
           Fill with AI
         </Label>
@@ -332,14 +332,14 @@ function AISection({
       </div>
       {enabled && (
         <div className="border-t border-border px-3 pt-2.5 pb-3 space-y-2">
-          <Label className="text-xs text-muted-foreground font-normal">
+          <Label>
             What to generate?
           </Label>
-          <textarea
+          <Textarea
             value={cfg.systemPrompt}
             onChange={(e) => patch({ systemPrompt: e.target.value })}
             placeholder={`Describe how to generate "${fieldKey}". Reference other fields with {{key}}.`}
-            className="w-full min-h-[80px] rounded-md border border-input bg-background px-2 py-1.5 text-sm"
+            className="min-h-20"
           />
           {siblingFieldKeys.length > 0 && (
             <div className="flex flex-wrap gap-1">
@@ -348,8 +348,8 @@ function AISection({
                   key={k}
                   type="button"
                   onClick={() => insertRef(k)}
-                  className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-background border border-input hover:border-foreground/40 hover:bg-accent"
-                  title={`Insert {{${k}}} into the prompt`}
+                  className="h-5 rounded-xs bg-muted px-1.5 font-mono text-xs text-muted-foreground hover:text-foreground"
+                  aria-label={`Insert {{${k}}} into the prompt`}
                 >
                   {`{{${k}}}`}
                 </button>
@@ -359,7 +359,7 @@ function AISection({
           {/* Two things people reasonably get wrong: that a ref limits what the
               model sees (it doesn't — every filled field is sent either way),
               and that Notes need referencing to count (they don't). */}
-          <p className="text-[11px] text-muted-foreground leading-relaxed">
+          <p className="text-xs text-muted-foreground leading-relaxed">
             The entry's <b className="font-medium">Notes</b> always go in first, weighted
             above everything else — no ref needed. Every other filled field is sent as
             context too, whether you reference it or not; a{" "}
@@ -373,7 +373,7 @@ function AISection({
               onChange={(v) => patch({ autoFillOnEmpty: v })}
             />
           </div>
-          <p className="text-[11px] text-muted-foreground leading-relaxed">
+          <p className="text-xs text-muted-foreground leading-relaxed">
             Fires once when this cell is empty and every referenced field is filled.
             If no <code className="font-mono">{`{{key}}`}</code> refs are used, waits for
             every non-AI field to be filled.

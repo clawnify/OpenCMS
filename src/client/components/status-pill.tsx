@@ -2,9 +2,10 @@ import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 type PostStatus = "draft" | "live";
 
+// Live is a signal (a success badge); draft is a fact (a quiet chip).
 const STYLES: Record<PostStatus, string> = {
-  live: "bg-emerald-100 text-emerald-700",
-  draft: "bg-zinc-100 text-zinc-600",
+  live: "bg-success-tint text-success font-medium",
+  draft: "bg-muted text-muted-foreground",
 };
 
 const LABELS: Record<PostStatus, string> = {
@@ -24,7 +25,7 @@ export function StatusPill({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-0.5 rounded-full pl-2 pr-1.5 py-0.5 text-xs font-medium",
+        "inline-flex h-5 items-center gap-0.5 rounded-full pl-2 pr-1.5 text-[0.8125rem] leading-5",
         !withChevron && "pr-2",
         STYLES[status],
         className,

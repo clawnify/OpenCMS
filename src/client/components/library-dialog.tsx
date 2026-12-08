@@ -36,6 +36,8 @@ import {
   TYPE_LABEL,
 } from "./field-editor";
 import { cn } from "@/lib/utils";
+import { useConfirm } from "@/components/ui/confirm-dialog";
+import { Tip } from "@/components/ui/tooltip";
 
 type View =
   | { kind: "menu" }
@@ -57,6 +59,7 @@ export function LibraryDialog({
   onChange: () => void;
 }) {
   const [view, setView] = useState<View>({ kind: "menu" });
+  const confirmAction = useConfirm();
 
   useEffect(() => {
     if (!contentType) setView({ kind: "menu" });
@@ -81,7 +84,7 @@ export function LibraryDialog({
         if (!open) onClose();
       }}
     >
-      <DialogContent className="sm:max-w-lg p-0 gap-0 overflow-hidden">
+      <DialogContent className="sm:max-w-lg p-0 gap-0" showCloseButton={view.kind === "menu"}>
         {!contentType ? null : view.kind === "menu" ? (
           <MenuView
             contentType={contentType}
@@ -103,9 +106,11 @@ export function LibraryDialog({
               const merged = { ...contentType.attributes, [view.key]: nextAttr };
               if (isTypeChange) {
                 if (
-                  !window.confirm(
-                    `Change "${view.key}" from ${contentType.attributes[view.key].type} to ${nextAttr.type}? Existing values in this column may be coerced or wiped.`,
-                  )
+                  !(await confirmAction({
+                    title: `Change ${view.key} from ${contentType.attributes[view.key].type} to ${nextAttr.type}?`,
+                    description: `Existing values in the ${view.key} column of ${contentType.info.displayName} may be converted or wiped.`,
+                    action: "Change type",
+                  }))
                 ) {
                   return;
                 }
@@ -204,7 +209,7 @@ function MenuView({
             has to pass the house style. */}
         <button
           onClick={onEditNotes}
-          className="w-full flex items-center gap-3 px-2 py-2 rounded-md hover:bg-muted text-left"
+          className="w-full flex items-center gap-3 px-2 py-2 rounded-sm hover:bg-muted text-left"
         >
           <NotebookPen className="size-4 text-muted-foreground shrink-0" />
           <div className="flex-1 min-w-0">
@@ -229,7 +234,7 @@ function MenuView({
               key={key}
               onClick={() => onPickField(key)}
               className={cn(
-                "w-full flex items-center gap-3 px-2 py-2 rounded-md hover:bg-muted text-left",
+                "w-full flex items-center gap-3 px-2 py-2 rounded-sm hover:bg-muted text-left",
                 attr.hidden && "opacity-60",
               )}
             >
@@ -238,8 +243,8 @@ function MenuView({
                 <div className="text-sm truncate flex items-center gap-1.5">
                   {label}
                   {locked && (
-                    <span className="text-[10px] uppercase tracking-wide text-muted-foreground">
-                      built-in
+                    <span className="inline-flex h-5 items-center rounded-xs bg-muted px-1.5 text-xs text-muted-foreground">
+                      Built-in
                     </span>
                   )}
                 </div>
@@ -255,7 +260,7 @@ function MenuView({
 
         <button
           onClick={onAddField}
-          className="w-full flex items-center gap-3 px-2 py-2 rounded-md hover:bg-muted text-left text-muted-foreground hover:text-foreground mt-1"
+          className="w-full flex items-center gap-3 px-2 py-2 rounded-sm hover:bg-muted text-left text-muted-foreground hover:text-foreground mt-1"
         >
           <Plus className="size-4 shrink-0" />
           <div className="text-sm">Add field</div>
@@ -273,7 +278,7 @@ function MenuView({
           <Trash2 className="size-4" />
           Delete library
         </Button>
-        <Button variant="outline" onClick={onClose}>
+        <Button variant="ghost" onClick={onClose}>
           Close
         </Button>
       </DialogFooter>
@@ -321,7 +326,7 @@ function NotesView({
       <Separator />
 
       <DialogFooter className="px-5 py-3 mx-0 mb-0">
-        <Button variant="outline" onClick={onBack} disabled={busy}>
+        <Button variant="ghost" onClick={onBack} disabled={busy}>
           Cancel
         </Button>
         <Button
@@ -427,7 +432,7 @@ function NewFieldView({
 
       <div className="px-5 pb-3 space-y-3">
         <div className="space-y-1.5">
-          <Label className="text-xs text-muted-foreground font-normal">Field key</Label>
+          <Label>Field key</Label>
           <Input
             autoFocus
             value={key}
@@ -441,7 +446,7 @@ function NewFieldView({
         </div>
 
         <div className="space-y-1.5">
-          <Label className="text-xs text-muted-foreground font-normal">Type</Label>
+          <Label>Type</Label>
           <Select value={type} onValueChange={(t: AttributeType) => setType(t)}>
             <SelectTrigger className="h-8">
               <SelectValue />
@@ -463,14 +468,14 @@ function NewFieldView({
         </div>
 
         {error && (
-          <div className="text-xs text-destructive bg-destructive/10 rounded px-2 py-1.5">
+          <div className="text-xs text-destructive bg-destructive-tint rounded-sm px-2 py-1.5">
             {error}
           </div>
         )}
       </div>
 
       <DialogFooter className="px-5 py-3 mx-0 mb-0">
-        <Button variant="outline" onClick={onBack} disabled={busy}>
+        <Button variant="ghost" onClick={onBack} disabled={busy}>
           Cancel
         </Button>
         <Button onClick={create} disabled={busy}>
@@ -507,14 +512,14 @@ function DeleteFieldConfirmView({
           Permanently delete the <code className="font-mono">{fieldKey}</code> column from{" "}
           <b>{contentType.info.displayName}</b>?
         </p>
-        <div className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs">
+        <div className="rounded-sm bg-destructive-tint px-3 py-2 text-xs text-destructive">
           The SQL column will be dropped. Any values stored in this column for{" "}
           {entryCount ?? "existing"} entries will be lost. This can't be undone.
         </div>
       </div>
 
       <DialogFooter className="px-5 py-3 mx-0 mb-0">
-        <Button variant="outline" onClick={onBack} disabled={busy}>
+        <Button variant="ghost" onClick={onBack} disabled={busy}>
           Cancel
         </Button>
         <Button
@@ -559,14 +564,14 @@ function DeleteLibraryConfirmView({
         <p className="text-sm">
           Permanently delete <b>{contentType.info.displayName}</b>?
         </p>
-        <div className="rounded-md border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs">
+        <div className="rounded-sm bg-destructive-tint px-3 py-2 text-xs text-destructive">
           The SQL table <code className="font-mono">{contentType.collectionName}</code> and all{" "}
           {entryCount ?? "its"} entries will be dropped. This can't be undone.
         </div>
       </div>
 
       <DialogFooter className="px-5 py-3 mx-0 mb-0">
-        <Button variant="outline" onClick={onBack} disabled={busy}>
+        <Button variant="ghost" onClick={onBack} disabled={busy}>
           Cancel
         </Button>
         <Button
@@ -590,13 +595,14 @@ function DeleteLibraryConfirmView({
 
 function BackButton({ onClick }: { onClick: () => void }) {
   return (
-    <button
-      onClick={onClick}
-      className="size-7 inline-flex items-center justify-center rounded-md hover:bg-muted text-muted-foreground"
-      title="Back"
-      aria-label="Back"
-    >
-      <ArrowLeft className="size-4" />
-    </button>
+    <Tip label="Back">
+      <button
+        onClick={onClick}
+        className="size-7 inline-flex items-center justify-center rounded-sm hover:bg-muted text-muted-foreground hover:text-foreground"
+        aria-label="Back"
+      >
+        <ArrowLeft className="size-4" />
+      </button>
+    </Tip>
   );
 }

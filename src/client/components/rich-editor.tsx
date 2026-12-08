@@ -3,7 +3,7 @@ import StarterKit from "@tiptap/starter-kit";
 import Image from "@tiptap/extension-image";
 import Link from "@tiptap/extension-link";
 import Placeholder from "@tiptap/extension-placeholder";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Bold,
   Italic,
@@ -17,6 +17,9 @@ import {
   Plus,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Tip } from "@/components/ui/tooltip";
 import { Separator } from "@/components/ui/separator";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -32,7 +35,7 @@ export function RichEditor({ value, onChange }: RichEditorProps) {
     immediatelyRender: false,
     extensions: [
       StarterKit,
-      Image.configure({ inline: false, HTMLAttributes: { class: "rounded-lg my-2" } }),
+      Image.configure({ inline: false, HTMLAttributes: { class: "rounded-sm my-2" } }),
       Link.configure({ openOnClick: false }),
       Placeholder.configure({ placeholder: "Start writing…" }),
     ],
@@ -82,15 +85,7 @@ export function RichEditor({ value, onChange }: RichEditorProps) {
         </ToolbarBtn>
         <ParagraphStyleBtn editor={editor} />
         <Separator orientation="vertical" className="h-5 mx-1" />
-        <ToolbarBtn
-          onClick={() => {
-            const url = window.prompt("Link URL");
-            if (url) editor.chain().focus().setLink({ href: url }).run();
-          }}
-          title="Link"
-        >
-          <LinkIcon className="size-3.5" />
-        </ToolbarBtn>
+        <LinkBtn editor={editor} />
         <ToolbarBtn
           active={editor.isActive("bold")}
           onClick={() => editor.chain().focus().toggleBold().run()}
@@ -148,19 +143,75 @@ function ToolbarBtn({
   children: React.ReactNode;
   onClick: () => void;
   active?: boolean;
-  title?: string;
+  title: string;
 }) {
   return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="sm"
-      onClick={onClick}
-      title={title}
-      className={cn("h-7 w-7 p-0", active && "bg-accent text-accent-foreground")}
+    <Tip label={title}>
+      <Button
+        type="button"
+        variant="ghost"
+        size="icon"
+        onClick={onClick}
+        aria-label={title}
+        aria-pressed={active}
+        className={cn(active && "bg-muted text-foreground")}
+      >
+        {children}
+      </Button>
+    </Tip>
+  );
+}
+
+/** Link: a small popover with the URL field, in place of a browser prompt. */
+function LinkBtn({ editor }: { editor: NonNullable<ReturnType<typeof useEditor>> }) {
+  const [open, setOpen] = useState(false);
+  const [url, setUrl] = useState("");
+  return (
+    <Popover
+      open={open}
+      onOpenChange={(o) => {
+        setOpen(o);
+        if (o) setUrl(String(editor.getAttributes("link").href ?? ""));
+      }}
     >
-      {children}
-    </Button>
+      <Tip label="Link">
+        <PopoverTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label="Link"
+            aria-pressed={editor.isActive("link")}
+            className={cn(editor.isActive("link") && "bg-muted text-foreground")}
+          >
+            <LinkIcon className="size-3.5" />
+          </Button>
+        </PopoverTrigger>
+      </Tip>
+      <PopoverContent align="start" className="w-80">
+        <form
+          className="flex items-center gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const href = url.trim();
+            const chain = editor.chain().focus().extendMarkRange("link");
+            if (href) chain.setLink({ href }).run();
+            else chain.unsetLink().run();
+            setOpen(false);
+          }}
+        >
+          <Input
+            autoFocus
+            type="url"
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+            placeholder="https://…"
+            aria-label="Link URL"
+          />
+          <Button type="submit">Apply</Button>
+        </form>
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -172,7 +223,7 @@ function ParagraphStyleBtn({ editor }: { editor: NonNullable<ReturnType<typeof u
       onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
       title="Heading 2"
     >
-      {isH2 ? <Heading2 className="size-3.5" /> : <span className="text-xs font-medium">P</span>}
+      {isH2 ? <Heading2 className="size-3.5" /> : <span className="text-[0.8125rem] font-medium">P</span>}
     </ToolbarBtn>
   );
 }
