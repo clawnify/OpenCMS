@@ -33,6 +33,9 @@ type Bindings = {
   DB: D1Database;
   UPLOADS: R2Bucket;
   OPENROUTER_API_KEY?: string;
+  /** Set by the platform next to the key: OpenRouter's EU address when the
+   *  workspace keeps its AI processing in the EU, the global one otherwise. */
+  OPENROUTER_BASE_URL?: string;
 };
 
 function quote(ident: string): string {
@@ -279,18 +282,21 @@ export function registerAIRoutes(app: OpenAPIHono<{ Bindings: Bindings }>) {
         if (attr.type === "image") {
           value = await generateImage({
             apiKey,
+            baseUrl: c.env.OPENROUTER_BASE_URL,
             model: attr.aiConfig.model,
             systemPrompt,
           });
         } else if (attr.type === "html") {
           value = await generateHtml({
             apiKey,
+            baseUrl: c.env.OPENROUTER_BASE_URL,
             model: attr.aiConfig.model,
             systemPrompt,
           });
         } else {
           const raw = await generateText({
             apiKey,
+            baseUrl: c.env.OPENROUTER_BASE_URL,
             model: attr.aiConfig.model,
             systemPrompt,
           });
