@@ -8,12 +8,17 @@
 
 import { putUpload } from "./uploads";
 
-const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
+/** The platform sets OPENROUTER_BASE_URL to OpenRouter's EU address when the
+ *  workspace keeps its AI processing in the EU; this fallback is for running
+ *  outside Clawnify only. */
+const GLOBAL_BASE = "https://openrouter.ai/api/v1";
 const DEFAULT_TEXT_MODEL = "openai/gpt-4o-mini";
 const DEFAULT_IMAGE_MODEL = "google/gemini-2.5-flash-image";
 
 export interface AICallOptions {
   apiKey: string;
+  /** OPENROUTER_BASE_URL: the workspace's data region. */
+  baseUrl?: string;
   model?: string;
   systemPrompt: string;
   /** Optional secondary user message; defaults to a brief filler since prompts live in the system slot. */
@@ -30,11 +35,12 @@ interface ChatResponse {
   error?: { message: string };
 }
 
-async function call(model: string, body: Record<string, unknown>, apiKey: string): Promise<ChatResponse> {
+async function call(model: string, body: Record<string, unknown>, apiKey: string, baseUrl?: string): Promise<ChatResponse> {
+  const base = (baseUrl ?? GLOBAL_BASE).replace(/\/+$/, "");
   let lastErr: Error | null = null;
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      const res = await fetch(OPENROUTER_URL, {
+      const res = await fetch(`${base}/chat/completions`, {
         method: "POST",
         headers: {
           Authorization: `Bearer ${apiKey}`,
@@ -67,6 +73,7 @@ export async function generateText(opts: AICallOptions): Promise<string> {
       ],
     },
     opts.apiKey,
+    opts.baseUrl,
   );
   return (json.choices[0]?.message?.content || "").trim();
 }
@@ -92,6 +99,7 @@ export async function generateImage(opts: AICallOptions): Promise<string> {
       modalities: ["image", "text"],
     },
     opts.apiKey,
+    opts.baseUrl,
   );
 
   const imageUrl = json.choices[0]?.message?.images?.[0]?.image_url?.url;
